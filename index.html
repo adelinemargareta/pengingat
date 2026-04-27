@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reminder App</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Agar transisi modal terlihat halus */
+        .modal-enter {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        .modal-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 300ms, transform 300ms;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#F0F8FF] font-sans text-slate-800 p-4 md:p-8">
+
+    <div id="app">
+        <!-- Header -->
+        <div class="max-w-4xl mx-auto mb-8 text-center md:text-left">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-900 flex items-center justify-center md:justify-start gap-3">
+                <i data-lucide="bell" class="text-blue-500 w-8 h-8"></i>
+                Reminder
+            </h1>
+            <p class="text-blue-600 mt-2">Bebas sungkan, biarkan sistem yang mengingatkan.</p>
+        </div>
+
+        <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Kolom Kiri: Form Tambah -->
+            <div class="md:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-blue-100 h-fit">
+                <h2 class="text-xl font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                    <i data-lucide="plus" class="w-5 h-5"></i> Catat Pinjaman
+                </h2>
+                <form id="add-loan-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-blue-700 mb-1">Nama Barang</label>
+                        <div class="relative">
+                            <i data-lucide="box" class="w-4 h-4 absolute left-3 top-3 text-blue-400"></i>
+                            <input 
+                                type="text" 
+                                id="item-name"
+                                required
+                                class="w-full pl-9 pr-3 py-2 bg-blue-50/50 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none transition-all"
+                                placeholder="Cth: Proyektor"
+                            >
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm text-blue-700 mb-1">Peminjam</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 absolute left-3 top-3 text-blue-400"></i>
+                            <input 
+                                type="text" 
+                                id="borrower-name"
+                                required
+                                class="w-full pl-9 pr-3 py-2 bg-blue-50/50 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none transition-all"
+                                placeholder="Nama peminjam"
+                            >
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-blue-700 mb-1">Peran</label>
+                        <select 
+                            id="role"
+                            class="w-full px-3 py-2 bg-blue-50/50 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none transition-all"
+                        >
+                            <option value="Guru">Guru Sekolah</option>
+                            <option selected value="Murid">Murid Sekolah</option>
+                            <option value="Pekerja">Pekerja Sekolah</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-blue-700 mb-1">Tenggat Waktu</label>
+                        <input 
+                            type="date" 
+                            id="due-date"
+                            required
+                            class="w-full px-3 py-2 bg-blue-50/50 border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none transition-all"
+                        >
+                    </div>
+
+                    <button 
+                        type="submit"
+                        class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2"
+                    >
+                        Simpan Data
+                    </button>
+                </form>
+            </div>
+
+            <!-- Kolom Kanan: Daftar Pinjaman -->
+            <div class="md:col-span-2 space-y-4">
+                <div class="flex items-center justify-between px-2">
+                    <h2 class="text-xl font-semibold text-blue-900 flex items-center gap-2">
+                        <i data-lucide="clock" class="w-5 h-5"></i> Daftar Barang Dipinjam
+                    </h2>
+                    <span id="active-count" class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full">
+                        0 Aktif
+                    </span>
+                </div>
+
+                <div id="loan-list" class="space-y-4">
+                    <!-- List pinjaman akan dirender di sini via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal One-Tap Extension (Pengaturan Perpanjangan) -->
+    <div id="extend-modal" class="fixed inset-0 bg-blue-900/20 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-blue-900 flex items-center gap-2">
+                    <i data-lucide="settings-2" class="w-5 h-5"></i> Atur Perpanjangan
+                </h3>
+                <button onclick="closeExtendModal()" class="text-blue-400 hover:text-blue-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="mb-4 text-sm text-blue-700 bg-blue-50 p-3 rounded-xl border border-blue-100">
+                <p class="mb-1"><strong>Barang:</strong> <span id="modal-item-name"></span></p>
+                <p><strong>Tenggat Lama:</strong> <span id="modal-old-due-date"></span></p>
+            </div>
+
+            <p class="text-sm text-blue-600 mb-3 font-medium">
+                Pilih durasi tambahan cepat:
+            </p>
+
+            <div class="flex gap-2 mb-4">
+                <button onclick="updateNewDateByDays(1)" class="flex-1 py-2 rounded-lg text-sm font-medium border transition-colors bg-white text-blue-600 border-blue-200 hover:bg-blue-50 focus:ring-2 focus:ring-blue-400">
+                    +1 Hari
+                </button>
+                <button onclick="updateNewDateByDays(3)" class="flex-1 py-2 rounded-lg text-sm font-medium border transition-colors bg-white text-blue-600 border-blue-200 hover:bg-blue-50 focus:ring-2 focus:ring-blue-400">
+                    +3 Hari
+                </button>
+                <button onclick="updateNewDateByDays(7)" class="flex-1 py-2 rounded-lg text-sm font-medium border transition-colors bg-white text-blue-600 border-blue-200 hover:bg-blue-50 focus:ring-2 focus:ring-blue-400">
+                    +7 Hari
+                </button>
+            </div>
+
+            <div class="mb-6">
+                <label class="text-sm font-medium text-blue-700 mb-2 block">
+                    Atau pilih tanggal tenggat baru:
+                </label>
+                <input 
+                    type="date" 
+                    id="modal-new-due-date"
+                    class="w-full px-3 py-2 bg-white border border-blue-200 rounded-xl focus:ring-2 focus:ring-blue-400 outline-none transition-all"
+                >
+            </div>
+
+            <button 
+                onclick="handleExtend()"
+                class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2.5 rounded-xl transition-colors shadow-sm"
+            >
+                Simpan Perpanjangan
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // State
+        let loans = [
+            {
+                id: 1,
+                itemName: 'Proyektor Epson',
+                borrowerName: 'Pak Budi',
+                role: 'Guru',
+                dueDate: new Date(new Date().setDate(new Date().getDate() - 1)).toISOString().split('T')[0], // Kemarin
+                status: 'active'
+            },
+            {
+                id: 2,
+                itemName: 'Buku Matematika Vol 2',
+                borrowerName: 'Siti Aminah',
+                role: 'Murid',
+                dueDate: new Date(new Date().setDate(new Date().getDate() + 2)).toISOString().split('T')[0], // 2 hari lagi
+                status: 'active'
+            }
+        ];
+
+        let currentExtendLoanId = null;
+
+        // Set default date for form
+        document.getElementById('due-date').value = new Date().toISOString().split('T')[0];
+
+        // Utility: Format Date
+        const formatDate = (dateString) => {
+            const options = { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString('id-ID', options);
+        };
+
+        // Utility: Get Status Info
+        const getStatusInfo = (dueDate) => {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const due = new Date(dueDate);
+            due.setHours(0, 0, 0, 0);
+            
+            const diffTime = due - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) return { text: `Terlambat ${Math.abs(diffDays)} hari`, color: 'text-red-600 bg-red-50' };
+            if (diffDays === 0) return { text: 'Hari ini', color: 'text-orange-600 bg-orange-50' };
+            return { text: `${diffDays} hari lagi`, color: 'text-blue-600 bg-blue-50' };
+        };
+
+        // Utility: Generate WhatsApp Link
+        const generateWaLink = (loan) => {
+            const text = `Halo ${loan.borrowerName}, semoga harinya menyenangkan! 😊\n\nSistem *Reminder* menginformasikan bahwa tenggat waktu peminjaman barang: *${loan.itemName}* adalah pada *${formatDate(loan.dueDate)}*.\n\nMohon dikembalikan tepat waktu ya, atau hubungi saya jika ingin memperpanjang masa pinjam. Terima kasih! 🙏`;
+            return `https://wa.me/?text=${encodeURIComponent(text)}`;
+        };
+
+        // Render UI
+        const renderLoans = () => {
+            const loanListEl = document.getElementById('loan-list');
+            const activeLoans = loans.filter(l => l.status === 'active').sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            
+            document.getElementById('active-count').innerText = `${activeLoans.length} Aktif`;
+
+            if (activeLoans.length === 0) {
+                loanListEl.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl border border-blue-100 text-center text-blue-400">
+                        <i data-lucide="check-circle" class="w-12 h-12 mx-auto mb-3 opacity-50"></i>
+                        <p>Semua barang telah kembali dengan aman.</p>
+                    </div>
+                `;
+            } else {
+                loanListEl.innerHTML = activeLoans.map(loan => {
+                    const status = getStatusInfo(loan.dueDate);
+                    return `
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-blue-100 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center hover:shadow-md transition-shadow">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <h3 class="text-lg font-bold text-blue-900">${loan.itemName}</h3>
+                                    <span class="text-xs px-2 py-0.5 rounded-md font-medium ${status.color}">
+                                        ${status.text}
+                                    </span>
+                                </div>
+                                <div class="text-sm text-blue-600 flex items-center gap-4">
+                                    <span class="flex items-center gap-1">
+                                        <i data-lucide="user" class="w-3.5 h-3.5"></i> ${loan.borrowerName} (${loan.role})
+                                    </span>
+                                    <span class="flex items-center gap-1">
+                                        <i data-lucide="clock" class="w-3.5 h-3.5"></i> ${formatDate(loan.dueDate)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                                <a 
+                                    href="${generateWaLink(loan)}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="flex-1 md:flex-none text-center bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-2 rounded-xl text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
+                                    title="Kirim Pesan Pengingat"
+                                >
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i> Ingatkan
+                                </a>
+                                
+                                <button 
+                                    onclick="openExtendModal(${loan.id})"
+                                    class="flex-1 md:flex-none bg-blue-100 text-blue-700 hover:bg-blue-200 px-3 py-2 rounded-xl text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
+                                >
+                                    <i data-lucide="calendar-plus" class="w-4 h-4"></i> Perpanjang
+                                </button>
+
+                                <button 
+                                    onclick="handleReturn(${loan.id})"
+                                    class="flex-none bg-green-50 text-green-600 hover:bg-green-100 p-2 rounded-xl transition-colors"
+                                    title="Tandai Sudah Kembali"
+                                >
+                                    <i data-lucide="check-circle" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            // Re-initialize icons for newly added DOM elements
+            lucide.createIcons();
+        };
+
+        // Actions
+        document.getElementById('add-loan-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const itemName = document.getElementById('item-name').value;
+            const borrowerName = document.getElementById('borrower-name').value;
+            const role = document.getElementById('role').value;
+            const dueDate = document.getElementById('due-date').value;
+
+            loans.push({
+                id: Date.now(),
+                itemName,
+                borrowerName,
+                role,
+                dueDate,
+                status: 'active'
+            });
+
+            // Reset form (kecuali tanggal dan role)
+            document.getElementById('item-name').value = '';
+            document.getElementById('borrower-name').value = '';
+            
+            renderLoans();
+        });
+
+        const handleReturn = (id) => {
+            loans = loans.map(loan => loan.id === id ? { ...loan, status: 'returned' } : loan);
+            renderLoans();
+        };
+
+        // Modal Actions
+        const modalEl = document.getElementById('extend-modal');
+
+        const openExtendModal = (id) => {
+            const loan = loans.find(l => l.id === id);
+            if (!loan) return;
+
+            currentExtendLoanId = id;
+            
+            // Populate Modal data
+            document.getElementById('modal-item-name').innerText = loan.itemName;
+            document.getElementById('modal-old-due-date').innerText = formatDate(loan.dueDate);
+            
+            // Set default +3 days
+            const currentDue = new Date(loan.dueDate);
+            currentDue.setDate(currentDue.getDate() + 3);
+            document.getElementById('modal-new-due-date').value = currentDue.toISOString().split('T')[0];
+
+            // Show modal
+            modalEl.classList.remove('hidden');
+        };
+
+        const closeExtendModal = () => {
+            modalEl.classList.add('hidden');
+            currentExtendLoanId = null;
+        };
+
+        const updateNewDateByDays = (days) => {
+            const loan = loans.find(l => l.id === currentExtendLoanId);
+            if (!loan) return;
+            
+            const currentDue = new Date(loan.dueDate);
+            currentDue.setDate(currentDue.getDate() + days);
+            document.getElementById('modal-new-due-date').value = currentDue.toISOString().split('T')[0];
+        };
+
+        const handleExtend = () => {
+            const newDate = document.getElementById('modal-new-due-date').value;
+            loans = loans.map(loan => {
+                if (loan.id === currentExtendLoanId) {
+                    return { ...loan, dueDate: newDate };
+                }
+                return loan;
+            });
+            
+            closeExtendModal();
+            renderLoans();
+        };
+
+        // Initial render
+        renderLoans();
+
+    </script>
+</body>
+</html>
